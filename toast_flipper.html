@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toast Flipper – Parkour</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:Georgia,serif;background:#e9e4d8;color:#50321d}
+canvas{display:block;width:100vw;height:100vh}
+button{font:inherit;cursor:pointer}
+#logo{position:absolute;top:15px;left:50%;transform:translateX(-50%);font:bold clamp(34px,6vw,62px) Impact,sans-serif;color:#8f2427;text-shadow:3px 4px #4c1718;white-space:nowrap;pointer-events:none}
+#logo span{color:#e7a84c}
+#menu{position:absolute;inset:0;display:flex;align-items:center;padding:75px 7vw 20px}
+#bag{width:230px;min-height:330px;padding:100px 14px 20px;position:relative;background:linear-gradient(90deg,#9c592b,#e4ad69 48%,#a9612d);clip-path:polygon(35% 0,65% 0,68% 12%,98% 22%,100% 100%,0 100%,2% 22%,32% 12%);filter:drop-shadow(8px 9px 5px #0005)}
+#bag:before{content:"";position:absolute;top:2px;left:75px;width:80px;height:48px;background:repeating-linear-gradient(90deg,#c88d51 0 8px,#a96534 9px 12px);clip-path:polygon(10% 0,90% 0,100% 100%,0 100%)}
+#bag h2{margin:0 0 15px;text-align:center;color:#fff0d1;font-size:17px;text-shadow:1px 2px #6e3c20}
+.menuBtn{display:block;width:100%;padding:11px 5px;margin:6px 0;border:2px solid #70421f;background:linear-gradient(#f1c477,#bd7135);color:#fff4dc;font-size:16px;box-shadow:0 3px #74421f}
+.menuBtn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+#menuNote{margin:10px 0 0;text-align:center;color:#fff1d7;font:11px Arial}
+#hand{position:absolute;right:5%;top:24%;width:min(35vw,350px);filter:drop-shadow(4px 6px 2px #0002);animation:float 2.3s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(-8px,8px) rotate(2deg)}}
+#hud{display:none;position:absolute;top:12px;left:12px;right:12px;align-items:center;justify-content:space-between;gap:7px;font:bold 14px Arial;pointer-events:none}
+.hudbox{background:#fff0d9e8;border:2px solid #79532e;padding:8px 11px;border-radius:5px}
+#pauseBtn{pointer-events:auto;border:2px solid #70421f;background:#ce8844;color:white;padding:7px 13px;border-radius:5px}
+#musicControl{position:absolute;right:12px;left:auto;bottom:12px;z-index:3;background:#fff0d9e8;border:2px solid #79532e;border-radius:6px;padding:8px 10px;font:12px Arial;color:#50321d;display:flex;align-items:center;gap:8px}
+#musicControl button{border:1px solid #70421f;background:#ce8844;color:white;border-radius:4px;padding:5px 8px}
+#musicVolume{width:85px;accent-color:#a6532b}
+#help{display:none;position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#fff0d9e8;padding:8px 12px;border-radius:5px;font:12px Arial;white-space:nowrap}
+#touch{display:none;position:absolute;bottom:18px;left:14px;right:14px;justify-content:space-between;pointer-events:none}
+#touch button{pointer-events:auto;touch-action:none;width:58px;height:54px;border:2px solid #71451f;border-radius:9px;background:#c47b3e;color:#fff;font:bold 20px Arial;box-shadow:0 4px #70421f}
+#touch .flip{width:88px;font-size:14px}
+#modal{display:none;position:absolute;inset:0;background:#0008;align-items:center;justify-content:center;padding:16px}
+.modalbox{width:min(430px,95vw);padding:24px;background:#f3e4c7;border:4px solid #634022;box-shadow:8px 9px #0005;text-align:center}
+.modalbox h2{color:#98292b;margin:0 0 12px}
+.modalbox p{line-height:1.5}
+.modalBtn{background:#ce8844;color:white;border:2px solid #69401f;padding:10px 16px;margin:5px}
+@media(max-width:650px){#menu{padding-left:5vw}#bag{width:205px}#hand{width:36vw;right:2%;top:27%}#help{bottom:85px}#hud{font-size:11px}.hudbox{padding:6px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="logo">TOAST <span>FLIPPER</span></div>
+<div id="menu">
+ <div id="bag">
+  <h2>TOAST FLIPPER<br><small>FRESH BAKERY</small></h2>
+  <button class="menuBtn" onclick="startGame('story')">STORY MODE</button>
+  <button class="menuBtn" onclick="startGame('endless')">ENDLESS MODE</button>
+  <button class="menuBtn" onclick="openShop()">TOAST SHOP</button>
+  <button class="menuBtn" onclick="openBackgroundMenu()">HINTERGRUND</button>
+  <button class="menuBtn" onclick="openSettings()">STEUERUNG</button>
+  <p id="menuNote">Springe · Flippe · Erreiche das Ziel!</p>
+ </div>
+</div>
+<svg id="hand" viewBox="0 0 360 190" aria-hidden="true">
+ <path d="M205 50L360 60L360 165L210 155Z" fill="#43cbe9" stroke="#191919" stroke-width="6"/>
+ <path d="M25 90Q9 78 28 65L146 14Q165 3 183 15L222 43Q241 58 232 96L225 132Q220 149 201 139L162 114Q158 151 137 148Q115 143 119 115L121 94L42 121Q20 126 13 109Q9 98 25 90Z" fill="#f01e19" stroke="#171313" stroke-width="6"/>
+</svg>
+
+<div id="musicControl"><button id="musicToggle" onclick="toggleMusic()">♫ MUSIK AUS</button><label for="musicVolume">Lautstärke</label><input id="musicVolume" type="range" min="0" max="100" value="35" oninput="setMusicVolume(this.value)"></div>
+<div id="hud">
+ <div class="hudbox">🍞 TOAST</div><div class="hudbox">⭐ <span id="score">0</span></div>
+ <div class="hudbox">LEVEL <span id="level">1</span></div><div class="hudbox">CHECKPOINT <span id="cp">1</span></div>
+ <button id="pauseBtn" onclick="pauseGame()">Ⅱ PAUSE</button>
+</div>
+<div id="touch">
+ <div><button id="left">◀</button><button id="right">▶</button></div>
+ <div><button id="jump">⬆</button><button id="flip" class="flip">FLIP ↻</button></div>
+</div>
+<div id="help">A/D oder ◀ ▶ bewegen · SPACE springen · F flippen · P Pause</div>
+<div id="modal"><div class="modalbox"><h2 id="modalTitle">PAUSE</h2><div id="modalText"></div><button class="modalBtn" onclick="closeModal()">ZURÜCK</button></div></div>
+<script>
+"use strict";
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+let W=innerWidth,H=innerHeight,scale=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;scale=Math.min(devicePixelRatio||1,2);canvas.width=W*scale;canvas.height=H*scale;ctx.setTransform(scale,0,0,scale,0,0)}
+addEventListener("resize",resize);resize();
+
+let state="menu",mode="story",player=null,platforms=[],stars=[],spikes=[],particles=[],crumbs=[];
+let camX=0,camY=0,score=0,level=1,checkpoint=1,checkpointX=75,checkpointY=0,routeStep=0;
+let backgroundStyle="scenic";
+let keys={},lastTime=0,squash=0,skin=0,owned=[true,false,false,false];
+const skins=[{name:"Klassisch",color:"#f1d19a",price:0},{name:"Schokolade",color:"#bd8659",price:100},{name:"Erdbeer",color:"#efaaa4",price:200},{name:"Gold",color:"#f3c84d",price:350}];
+const rand=(a,b)=>a+Math.random()*(b-a);
+function platform(x,y,w,type="normal"){return{x,y,w,h:20,type,startX:x,dir:1,range:rand(25,48),timer:0,gone:false,used:false}}
+function createLevel(){
+ const floor=H-72;
+ player={x:82,y:floor-28,vx:0,vy:0,w:42,h:54,angle:0,spin:0,grounded:true};
+ platforms=[platform(20,floor,170)];
+ stars=[];spikes=[];particles=[];crumbs=[];camX=0;camY=0;routeStep=0;
+ // Höhenprofil: deutliche Hügel, Täler und Abfahrten statt einer flachen Treppe.
+ const profile=[-35,-90,-145,-105,-45,25,75,35,-35,-105,-160,-115,-45,35,80,25,-55,-125,-170,-100,-20,55,15,-65];
+ let x=20;
+ for(let i=0;i<profile.length;i++){
+  x+=rand(112,132);
+  const y=floor+profile[i]+rand(-7,7);
+  const type=i%11===6?"moving":i%9===4?"break":"normal";
+  const w=rand(116,148),p=platform(x,y,w,type);platforms.push(p);
+  if(i%3===1)stars.push({x:x+w/2,y:y-43,taken:false});
+  if(type==="normal"&&i%5===2&&Math.random()<.55)addSpikeRow(p);
+  routeStep++;
+ }
+ checkpointX=20;checkpointY=floor-27;checkpoint=1;updateHud();
+}
+function addSpikeRow(p){
+ const usable=Math.max(0,Math.floor((p.w-38)/21));
+ const count=Math.min(3,usable,rand(2,3)|0);
+ if(count<1)return;
+ const total=count*21;
+ const start=p.x+(p.w-total)/2;
+ for(let i=0;i<count;i++)spikes.push({x:start+i*21,y:p.y-16,w:18,h:16});
+}
+function addNext(){
+ const last=platforms[platforms.length-1],diff=Math.min(Math.max(level-1,0),4);
+ const profile=[-35,-90,-145,-105,-45,25,75,35,-35,-105,-160,-115,-45,35,80,25,-55,-125,-170,-100,-20,55,15,-65];
+ const target=H-72+profile[routeStep%profile.length];
+ const y=Math.max(H-72-205,Math.min(H-72+95,target+rand(-8,8)));
+ const x=last.x+rand(112,132)+diff;
+ const w=Math.max(108,rand(116,146)-diff*1.5);
+ const r=Math.random(),type=r<.12?"moving":r<.23?"break":"normal";
+ const p=platform(x,y,w,type);platforms.push(p);
+ if(Math.random()<.52)stars.push({x:x+w/2,y:y-43,taken:false});
+ if(type==="normal"&&Math.random()<.28)addSpikeRow(p);
+ routeStep++;
+}
+
+// Eigene, lebendigere Chiptune-Hintergrundmusik mit Bass, Akkorden und kleiner Percussion.
+let audioCtx=null,musicMaster=null,musicTimer=null,musicStep=0,musicEnabled=false;
+const melody=[659.25,783.99,987.77,783.99,698.46,880,1046.5,880,
+              659.25,783.99,987.77,1174.66,1046.5,987.77,880,783.99,
+              587.33,698.46,880,698.46,659.25,783.99,987.77,783.99,
+              523.25,659.25,783.99,987.77,880,783.99,698.46,659.25];
+const bass=[164.81,164.81,130.81,130.81,196,196,146.83,146.83];
+const chords=[[164.81,207.65,246.94],[130.81,164.81,196],[196,246.94,293.66],[146.83,185,220]];
+function initMusic(){
+ if(audioCtx)return;
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ audioCtx=new AC();
+ musicMaster=audioCtx.createGain();
+ musicMaster.gain.value=Number(document.getElementById("musicVolume").value)/100*0.19;
+ musicMaster.connect(audioCtx.destination);
+}
+function musicTone(freq,start,duration,type="square",volume=0.07,attack=0.012){
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(freq,start);
+ gain.gain.setValueAtTime(0.0001,start);
+ gain.gain.exponentialRampToValueAtTime(volume,start+attack);
+ gain.gain.exponentialRampToValueAtTime(0.0001,start+duration);
+ osc.connect(gain);gain.connect(musicMaster);osc.start(start);osc.stop(start+duration+0.025);
+}
+function musicKick(start){
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type="sine";osc.frequency.setValueAtTime(115,start);osc.frequency.exponentialRampToValueAtTime(42,start+0.11);
+ gain.gain.setValueAtTime(.11,start);gain.gain.exponentialRampToValueAtTime(.001,start+.12);
+ osc.connect(gain);gain.connect(musicMaster);osc.start(start);osc.stop(start+.13);
+}
+function musicHat(start){
+ const buffer=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*.035),audioCtx.sampleRate);
+ const data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);
+ const src=audioCtx.createBufferSource(),gain=audioCtx.createGain();src.buffer=buffer;
+ gain.gain.setValueAtTime(.035,start);gain.gain.exponentialRampToValueAtTime(.001,start+.035);
+ src.connect(gain);gain.connect(musicMaster);src.start(start);
+}
+function musicTick(){
+ if(!audioCtx||!musicEnabled||state==="paused"||state==="over")return;
+ const now=audioCtx.currentTime,step=musicStep%32,bar=Math.floor(step/8)%4;
+ musicTone(melody[step],now,.19,"square",.045);
+ if(step%2===0)musicTone(bass[Math.floor(step/4)%8],now,.32,"triangle",.085);
+ if(step%8===0){
+  const chord=chords[bar];
+  chord.forEach((f,i)=>musicTone(f*2,now,.62,"triangle",.025));
+  musicKick(now);
+ }
+ if(step%4===2)musicHat(now);
+ if(step%8===6)musicTone(melody[(step+3)%32]*2,now,.11,"sine",.025);
+ musicStep++;
+}
+function startMusic(){
+ initMusic();if(!audioCtx)return;
+ audioCtx.resume();musicEnabled=true;
+ if(!musicTimer){musicTick();musicTimer=setInterval(musicTick,190)}
+ updateMusicButtons();
+}
+function stopMusic(){
+ musicEnabled=false;
+ if(musicTimer){clearInterval(musicTimer);musicTimer=null}
+ updateMusicButtons();
+}
+function toggleMusic(){if(musicEnabled)stopMusic();else startMusic()}
+function setMusicVolume(value){
+ if(musicMaster)musicMaster.gain.setTargetAtTime(Number(value)/100*0.19,audioCtx.currentTime,0.04);
+}
+function updateMusicControlVisibility(){
+ const control=document.getElementById("musicControl");
+ if(control)control.style.display=state==="game"?"none":"flex";
+}
+function updateMusicButtons(){
+ const text=musicEnabled?"♫ MUSIK AN":"♫ MUSIK AUS";
+ const toggle=document.getElementById("musicToggle");if(toggle)toggle.textContent=text;
+ const menuState=document.getElementById("musicMenuState");if(menuState)menuState.textContent=musicEnabled?"AN":"AUS";
+}
+function syncMusicToGame(){
+ if(!musicEnabled)return;
+ if(state==="paused"||state==="over"){
+  if(musicTimer){clearInterval(musicTimer);musicTimer=null}
+ }else if(!musicTimer&&audioCtx){
+  audioCtx.resume();musicTick();musicTimer=setInterval(musicTick,190);
+ }
+}
+function playCoinSound(){
+ initMusic();if(!audioCtx)return;audioCtx.resume();
+ const now=audioCtx.currentTime;
+ musicTone(987.77,now,.11,"sine",.12,.004);
+ musicTone(1318.51,now+.075,.16,"sine",.10,.004);
+ musicTone(1760,now+.15,.19,"sine",.075,.004);
+}
+function updateHud(){document.getElementById("score").textContent=score;document.getElementById("level").textContent=level;document.getElementById("cp").textContent=checkpoint}
+function startGame(which){mode=which;score=0;level=1;createLevel();state="game";syncMusicToGame();updateMusicControlVisibility();["menu","logo","hand"].forEach(id=>document.getElementById(id).style.display="none");document.getElementById("hud").style.display="flex";document.getElementById("touch").style.display="flex";document.getElementById("help").style.display="block";closeModal()}
+function burst(x,y,color,n){for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-3,3),vy:rand(-4,1),life:30,size:rand(2,5),color})}
+function jump(){if(state==="game"&&player.grounded){player.vy=-11.8;player.grounded=false;player.spin=player.vx*.012;burst(player.x,player.y,"#e9b875",7)}}
+function flip(){if(state==="game"&&!player.grounded){player.spin+=.34;player.vy-=.25;burst(player.x,player.y,"#e9b875",3)}}
+function update(dt){
+ if(state!=="game")return;
+ const d=Math.min(dt/16.67,2),p=player;
+ const left=keys.left||keys.KeyA||keys.ArrowLeft,right=keys.right||keys.KeyD||keys.ArrowRight;
+ if(left)p.vx-=.36*d;if(right)p.vx+=.36*d;p.vx*=Math.pow(.991,d);p.vx=Math.max(-7,Math.min(7,p.vx));
+ for(const a of platforms){
+  if(a.gone)continue;
+  if(a.type==="moving"){a.x+=a.dir*1.05*d;if(Math.abs(a.x-a.startX)>a.range){a.dir*=-1;a.x=a.startX+Math.sign(a.x-a.startX)*a.range}}
+  if(a.type==="break"&&a.timer>0){a.timer+=d;if(a.timer>75)a.gone=true}
+ }
+ let riding=null;
+ if(p.grounded)riding=platforms.find(a=>!a.gone&&Math.abs(p.y+p.h/2-a.y)<3&&p.x>a.x-10&&p.x<a.x+a.w+10);
+ if(riding&&riding.type==="moving")p.x+=riding.dir*1.05*d;
+ const oldBottom=p.y+p.h/2;
+ if(!p.grounded){p.vy+=.43*d;p.y+=p.vy*d;p.x+=p.vx*d;p.angle+=p.spin*d;p.spin*=Math.pow(.996,d)}
+ else{
+  p.angle+=(p.vx*.018-p.angle)*.13*d;
+  p.x+=p.vx*d;
+  squash=Math.max(0,squash-.12*d);
+  // Nicht in der Luft "kleben": Sobald der Toast eine Brettkante verlässt,
+  // fällt er mit normaler Schwerkraft herunter.
+  const stillSupported=platforms.some(a=>!a.gone&&p.y+p.h/2>=a.y-3&&p.y+p.h/2<=a.y+7&&p.x+15>a.x&&p.x-15<a.x+a.w);
+  if(!stillSupported){p.grounded=false;p.vy=0;}
+ }
+ if(p.vy>=0&&!p.grounded){
+  for(const a of platforms){if(a.gone)continue;
+   if(oldBottom<=a.y+5&&p.y+p.h/2>=a.y&&p.x+16>a.x&&p.x-16<a.x+a.w){
+    p.y=a.y-p.h/2;p.vy=0;p.grounded=true;p.angle=0;p.spin=0;squash=1;p.vx*=.88;
+    if(!a.used){a.used=true;score+=100;burst(p.x,p.y,"#e9b875",12)}
+    if(a.type==="break"&&a.timer===0)a.timer=1;break;
+   }
+  }
+ }
+ if(p.x>checkpointX+1100){checkpoint++;checkpointX=p.x;checkpointY=p.y;score+=150;burst(p.x,p.y,"#f3c34b",20)}
+ for(const s of stars){if(!s.taken&&Math.hypot(p.x-s.x,p.y-s.y)<35){s.taken=true;score+=25;playCoinSound();burst(s.x,s.y,"#f3bd46",12)}}
+ // Saubere Rechteck-Kollision: Stacheln liegen exakt auf dem Brett.
+ for(const h of spikes){
+  const toastLeft=p.x-15,toastRight=p.x+15,toastTop=p.y-22,toastBottom=p.y+22;
+  // Kleine Sicherheitsränder halten die Kollision passend zur sichtbaren Spitze.
+  if(toastRight>h.x+4&&toastLeft<h.x+h.w-4&&toastBottom>h.y+5&&toastTop<h.y+h.h){gameOver();return}
+ }
+ camX=Math.max(0,p.x-W*.32);camY=p.y-H*.58;
+ while(platforms[platforms.length-1].x<camX+W+320)addNext();
+ platforms=platforms.filter(a=>a.x>camX-300&&!a.gone);
+ stars=stars.filter(s=>s.x>camX-200);spikes=spikes.filter(h=>h.x>camX-200);
+ for(const q of particles){q.x+=q.vx*d;q.y+=q.vy*d;q.vy+=.13*d;q.life-=d}
+ particles=particles.filter(q=>q.life>0);
+ level=Math.max(1,Math.floor(p.x/1750)+1);updateHud();
+ if(p.y>H+180||p.x<camX-100)gameOver();
+}
+function drawBackground(){
+ if(backgroundStyle==="classic"){
+  // Klassischer alter Hintergrund: helles Raster und breiter Bodenstreifen.
+  ctx.fillStyle="#e9e6dc";ctx.fillRect(0,0,W,H);
+  const size=52,ox=-(camX*.12%size),oy=-(camY*.12%size);
+  ctx.strokeStyle="#d0cdc2";ctx.lineWidth=1;
+  for(let x=ox;x<W;x+=size){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+  for(let y=oy;y<H;y+=size){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  ctx.fillStyle="#dfc18b";ctx.fillRect(0,H-66,W,66);
+  ctx.fillStyle="#a77b49";ctx.fillRect(0,H-66,W,5);
+  return;
+ }
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#bfe5ed");sky.addColorStop(.62,"#f3ead7");sky.addColorStop(1,"#e8c99b");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // Neuer Hintergrund mit weichen Wolken und mehreren Hügel-Ebenen.
+ for(let i=0;i<5;i++){
+  const x=((i*255-camX*.16)%(W+320)+W+320)%(W+320)-120;
+  const y=75+(i%3)*55-camY*.05;
+  ctx.fillStyle="#ffffff70";ctx.beginPath();ctx.ellipse(x,y,43,13,0,0,Math.PI*2);ctx.ellipse(x+25,y-7,28,17,0,0,Math.PI*2);ctx.ellipse(x+49,y,36,12,0,0,Math.PI*2);ctx.fill();
+ }
+ for(let layer=0;layer<3;layer++){
+  const base=H*(.68+layer*.12)-camY*(.05+layer*.035);
+  ctx.fillStyle=["#b8cda8","#91b48a","#71966e"][layer];
+  ctx.beginPath();ctx.moveTo(0,H);
+  for(let x=0;x<=W+30;x+=30){const wx=x+camX*(.12+layer*.07);const yy=base+Math.sin(wx*.006+layer*2)*34+Math.sin(wx*.014)*13;ctx.lineTo(x,yy)}
+  ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+ }
+ const size=56,ox=-(camX*.12%size),oy=-(camY*.12%size);
+ ctx.strokeStyle="#8d9f8b30";ctx.lineWidth=1;
+ for(let x=ox;x<W;x+=size){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+ for(let y=oy;y<H;y+=size){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+}
+function drawBoard(a){
+ const x=a.x-camX,y=a.y-camY;if(x+a.w<0||x>W||y>H+30||y<-40)return;
+ ctx.save();if(a.type==="break"&&a.timer>30)ctx.globalAlpha=.55;
+ ctx.fillStyle="#0003";ctx.fillRect(x+5,y+7,a.w,18);ctx.fillStyle="#70401f";ctx.fillRect(x,y,a.w,19);
+ const g=ctx.createLinearGradient(x,y,x,y+19);g.addColorStop(0,a.type==="moving"?"#d8bd8b":"#e9bd7c");g.addColorStop(.5,"#d59a56");g.addColorStop(1,"#96572e");ctx.fillStyle=g;ctx.fillRect(x+3,y+3,a.w-6,12);
+ ctx.strokeStyle="#986337";ctx.lineWidth=1;for(let i=0;i<3;i++){let yy=y+5+i*4;ctx.beginPath();ctx.moveTo(x+8,yy);ctx.bezierCurveTo(x+a.w*.3,yy-2,x+a.w*.65,yy+2,x+a.w-8,yy);ctx.stroke()}
+ ctx.fillStyle="#87512d";for(let i=22;i<a.w-8;i+=43){ctx.beginPath();ctx.ellipse(x+i,y+9,3,1.5,0,0,Math.PI*2);ctx.fill()}
+ ctx.strokeStyle="#68401f";ctx.strokeRect(x,y,a.w,19);
+ if(a.type==="break"){ctx.strokeStyle="#5d3925";ctx.beginPath();ctx.moveTo(x+a.w*.35,y+4);ctx.lineTo(x+a.w*.48,y+13);ctx.lineTo(x+a.w*.6,y+5);ctx.stroke()}
+ if(a.type==="moving"){ctx.fillStyle="#5e3a20";ctx.fillRect(x+8,y+16,8,4);ctx.fillRect(x+a.w-16,y+16,8,4)}
+ ctx.restore();
+}
+function drawToast(x,y,angle){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(1-squash*.06,1+squash*.1);
+ ctx.fillStyle="#0003";ctx.beginPath();ctx.ellipse(3,29,25,6,0,0,Math.PI*2);ctx.fill();
+ const crust=ctx.createLinearGradient(-24,-30,24,30);crust.addColorStop(0,"#713719");crust.addColorStop(.3,"#c17a3e");crust.addColorStop(.7,"#9b5128");crust.addColorStop(1,"#713719");ctx.fillStyle=crust;
+ ctx.beginPath();ctx.moveTo(-20,22);ctx.quadraticCurveTo(-26,0,-23,-17);ctx.quadraticCurveTo(-21,-32,-8,-31);ctx.quadraticCurveTo(0,-35,10,-31);ctx.quadraticCurveTo(25,-30,23,-12);ctx.lineTo(21,19);ctx.quadraticCurveTo(0,28,-20,22);ctx.fill();ctx.strokeStyle="#65361c";ctx.lineWidth=2.5;ctx.stroke();
+ const bread=ctx.createLinearGradient(-16,-25,16,20);bread.addColorStop(0,skins[skin].color);bread.addColorStop(.5,"#f6dba7");bread.addColorStop(1,"#d99b51");ctx.fillStyle=bread;
+ ctx.beginPath();ctx.moveTo(-17,18);ctx.quadraticCurveTo(-20,0,-18,-16);ctx.quadraticCurveTo(-17,-26,-7,-26);ctx.quadraticCurveTo(0,-29,8,-26);ctx.quadraticCurveTo(19,-25,18,-12);ctx.lineTo(17,17);ctx.quadraticCurveTo(0,23,-17,18);ctx.fill();
+ const spots=[[-10,-17,5,3],[8,-20,4,2.5],[-4,-7,6,3],[11,-4,4,3],[-12,3,4,3],[2,9,5,3],[11,14,3,2],[-5,17,3,2],[-15,-7,2,2],[4,-15,2,1.5]];
+ for(const [sx,sy,rx,ry] of spots){ctx.fillStyle="#a85d2d";ctx.beginPath();ctx.ellipse(sx,sy,rx,ry,rand(-.3,.3),0,Math.PI*2);ctx.fill()}
+ for(let i=0;i<22;i++){ctx.fillStyle=i%2?"#b67a3e88":"#fff0bd99";ctx.beginPath();ctx.arc(rand(-14,14),rand(-21,15),rand(.5,1.2),0,Math.PI*2);ctx.fill()}
+ ctx.restore();
+}
+function draw(){
+ drawBackground();if(!["game","paused"].includes(state))return;
+ platforms.forEach(drawBoard);
+ for(const h of spikes){
+  const x=h.x-camX,y=h.y-camY;
+  ctx.fillStyle="#b52d2d";ctx.strokeStyle="#54221b";ctx.lineWidth=1.7;
+  ctx.beginPath();ctx.moveTo(x,y+h.h);ctx.lineTo(x+h.w/2,y);ctx.lineTo(x+h.w,y+h.h);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle="#e86a54";ctx.beginPath();ctx.moveTo(x+h.w/2,y+2);ctx.lineTo(x+h.w/2-3,y+h.h-2);ctx.lineTo(x+h.w/2+2,y+h.h-2);ctx.closePath();ctx.fill();
+ }
+ for(const s of stars){if(s.taken)continue;const x=s.x-camX,y=s.y-camY;ctx.save();ctx.translate(x,y);ctx.rotate(Date.now()/450);ctx.fillStyle="#f4bb45";ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?6:13;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore()}
+ for(const q of particles){ctx.globalAlpha=Math.max(0,q.life/30);ctx.fillStyle=q.color;ctx.fillRect(q.x-camX,q.y-camY,q.size,q.size)}ctx.globalAlpha=1;
+ if(player)drawToast(player.x-camX,player.y-camY,player.angle);
+}
+function showModal(title,html){document.getElementById("modalTitle").textContent=title;document.getElementById("modalText").innerHTML=html;document.getElementById("modal").style.display="flex"}
+function closeModal(){document.getElementById("modal").style.display="none"}
+function pauseGame(){if(state!=="game")return;state="paused";syncMusicToGame();updateMusicControlVisibility();showModal("PAUSE",'<button class="modalBtn" onclick="resumeGame()">WEITER</button><button class="modalBtn" onclick="goMenu()">MENÜ</button>')}
+function resumeGame(){closeModal();state="game";syncMusicToGame();updateMusicControlVisibility()}
+function gameOver(){if(state!=="game")return;state="over";syncMusicToGame();updateMusicControlVisibility();document.getElementById("hud").style.display="none";document.getElementById("touch").style.display="none";document.getElementById("help").style.display="none";showModal("GAME OVER",`<p>Level: ${level}<br>Punkte: ${score}</p><button class="modalBtn" onclick="respawn()">CHECKPOINT</button><button class="modalBtn" onclick="startGame(mode)">NEUSTART</button><button class="modalBtn" onclick="goMenu()">MENÜ</button>`)}
+function respawn(){closeModal();platforms=platforms.filter(a=>a.x>checkpointX-120&&a.x<checkpointX+500);const safe=platform(checkpointX-65,checkpointY+27,170);safe.used=true;platforms.unshift(safe);spikes=spikes.filter(h=>h.x>checkpointX+100);player.x=checkpointX;player.y=checkpointY;player.vx=player.vy=0;player.angle=player.spin=0;player.grounded=true;camX=Math.max(0,player.x-W*.32);camY=Math.min(0,player.y-H*.58);state="game";syncMusicToGame();updateMusicControlVisibility();document.getElementById("hud").style.display="flex";document.getElementById("touch").style.display="flex";document.getElementById("help").style.display="block"}
+function openShop(){showModal("TOAST SHOP",`<p>Deine Punkte: ⭐ ${score}</p>${skins.map((s,i)=>`<div style="padding:8px;background:#e9c796;margin:6px">${s.name} – ${s.price} ⭐ <button class="modalBtn" onclick="buySkin(${i})">${owned[i]?"WÄHLEN":"KAUFEN"}</button></div>`).join("")}`)}
+function buySkin(i){if(owned[i]||score>=skins[i].price){if(!owned[i])score-=skins[i].price;owned[i]=true;skin=i;updateHud();openShop()}}
+function openBackgroundMenu(){
+ const current=backgroundStyle==="classic"?"ALTER HINTERGRUND":"NEUER HINTERGRUND";
+ showModal("HINTERGRUND WÄHLEN",`<p>Aktuell: <b>${current}</b></p><button class="modalBtn" onclick="setBackground('classic')">ALTER HINTERGRUND</button><button class="modalBtn" onclick="setBackground('scenic')">NEUER HINTERGRUND</button>`)
+}
+function setBackground(style){backgroundStyle=style;closeModal();draw()}
+function openSettings(){showModal("STEUERUNG","<p>A / D oder Pfeiltasten = bewegen<br>LEERTASTE = springen<br>F = Flip<br>P oder ESC = Pause</p>")}
+function goMenu(){state="menu";updateMusicControlVisibility();closeModal();document.getElementById("menu").style.display="flex";document.getElementById("logo").style.display="block";document.getElementById("hand").style.display="block";document.getElementById("hud").style.display="none";document.getElementById("touch").style.display="none";document.getElementById("help").style.display="none"}
+function bindButton(id,key,action){const el=document.getElementById(id);el.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true;el.setPointerCapture(e.pointerId);if(action)action()});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))}
+bindButton("left","left");bindButton("right","right");bindButton("jump","jump",jump);bindButton("flip","flip",flip);
+addEventListener("keydown",e=>{keys[e.code]=true;if(["Space","ArrowLeft","ArrowRight","ArrowUp"].includes(e.code))e.preventDefault();if(e.code==="Space"&&!e.repeat)jump();if(e.code==="KeyF"&&!e.repeat)flip();if((e.code==="Escape"||e.code==="KeyP")&&state==="game")pauseGame()});
+addEventListener("keyup",e=>keys[e.code]=false);
+function loop(t){const dt=Math.min(t-lastTime||16,34);lastTime=t;update(dt);draw();requestAnimationFrame(loop)}
+updateMusicButtons();
+updateMusicControlVisibility();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
